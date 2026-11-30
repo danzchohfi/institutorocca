@@ -22,11 +22,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publicar:
+  # Dois jobs, como no modelo do próprio GitHub: o artefato é enviado num job e publicado no
+  # seguinte. Quando upload e deploy ficavam no mesmo job, o deploy às vezes não achava o
+  # artefato recém-enviado ("Found 0 artifact(s)") e a publicação falhava sem motivo nosso.
+  montar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -37,8 +37,17 @@ jobs:
           node scripts/publicar.mjs
           du -sh _site
       - uses: actions/upload-pages-artifact@v3
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
       # Avisa o Bing (busca do ChatGPT e do Copilot) das páginas que mudaram neste push. Vai o sitemap
       # inteiro quando o push anterior não tinha o IndexNow (a primeira vez) ou quando o workflow é
       # rodado à mão. Falhar aqui não desfaz a publicação.
